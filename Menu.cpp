@@ -27,7 +27,8 @@ void onAutoButton(std::string_view, pl::modmenu::ButtonEvent event, float value)
 }
 
 void onSetButton(std::string_view, pl::modmenu::ButtonEvent event, float) {
-    if (event == pl::modmenu::ButtonEvent::Click) pickPoint();
+    // Down приходит сразу при нажатии, а кнопка Hold подсвечивается, пока её держат
+    if (event == pl::modmenu::ButtonEvent::Down) pickPoint();
 }
 
 }  // namespace
@@ -52,7 +53,7 @@ bool registerMenu(const std::string &modId) {
 
     const bool setButton = pl::modmenu::ButtonBuilder("autoplace.pick", "Auto Place point")
         .moduleId(MODULE).modId(modId).label("SET")
-        .behavior(pl::modmenu::ButtonBehavior::Click)
+        .behavior(pl::modmenu::ButtonBehavior::Hold)
         .onEvent(onSetButton)
         .registerButton();
 
