@@ -1,0 +1,9 @@
+{
+  "type": "preload-native",
+  "name": "AutoPlace",
+  "author": "me",
+  "description": "Repeats the place button while you hold it",
+  "version": "0.2.0",
+  "entry": "libautoplace.so",
+  "minecraft_versions": []
+}
