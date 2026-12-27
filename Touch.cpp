@@ -60,6 +60,24 @@ jobject currentActivity(JNIEnv *env) {
     return nullptr;
 }
 
+// Короткое сообщение на экране
+void toast(const char *text) {
+    JNIEnv *env = nullptr;
+    if (!g_vm ||
+        g_vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK) return;
+    if (env->PushLocalFrame(16) != 0) return;
+    jobject activity = currentActivity(env);
+    if (activity) {
+        jclass cls = env->FindClass("android/widget/Toast");
+        jobject t = env->CallStaticObjectMethod(cls, env->GetStaticMethodID(cls, "makeText",
+            "(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;"),
+            activity, env->NewStringUTF(text), 0);
+        if (t) env->CallVoidMethod(t, env->GetMethodID(cls, "show", "()V"));
+    }
+    if (env->ExceptionCheck()) { env->ExceptionDescribe(); env->ExceptionClear(); }
+    env->PopLocalFrame(nullptr);
+}
+
 // Отправляет событие в игру, минуя перехватчик касаний
 void send(int action, int index) {
     JNIEnv *env = nullptr;
@@ -169,13 +187,13 @@ bool onTouch(const pl::input::TouchEvent &e) {
     if (e.action == DOWN) {
         stopAuto();
         g_game.clear();
-        if (g_pick) {
-            g_px = e.x; g_py = e.y; g_pick = false;
-            LOG("point %.0f %.0f", g_px, g_py);
-            g_owned = false;
-            return false;
-        }
-        g_owned = g_on && g_px >= 0 && ensureTimer();
+        g_owned = !g_pick && g_on && g_px >= 0 && ensureTimer();
+    }
+    // Точку можно указать любым пальцем
+    if (g_pick && (e.action == DOWN || e.action == PDOWN)) {
+        g_px = e.x; g_py = e.y; g_pick = false;
+        LOG("point %.0f %.0f", g_px, g_py);
+        toast("Точка сохранена");
     }
     if (!g_owned) return false;  // выключено: всё работает как обычно
 
@@ -223,12 +241,14 @@ void initTouch(JavaVM *vm) {
 
 void setActive(bool on) {
     g_on = on;
+    toast(!on ? "AUTO выключен" : g_px < 0 ? "Сначала нажмите SET" : "AUTO включён");
     if (!on) stopAuto();
     LOG("auto %d", int(on));
 }
 
 void pickPoint() {
     g_pick = true;
+    toast("Коснитесь кнопки блока");
     LOG("waiting for point");
 }
 
